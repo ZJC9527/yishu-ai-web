@@ -1,12 +1,12 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiuyaoSession } from "@/features/liuyao/hooks/useLiuyaoSession";
-import { loadHistory } from "@/services/storage/history";
-import { saveDivination } from "@/services/storage/unified";
+import { loadDivinations, saveDivination } from "@/services/storage/unified";
 import { lineKindLabel, lineText } from "@/domain/liuyao/hexagram";
 import type { CoinSide } from "@/domain/liuyao/types";
 import type { HistoryRecord } from "@/domain/report/types";
@@ -56,10 +56,11 @@ function LiuyaoTool() {
     prevShaking.current = session.isShaking;
   }, [session.isShaking, latest]);
 
-  /* 六次摇完 → 显示卦象结果，等用户点击"开始解读" */
+  /* 六次摇完 → 短暂停留让用户看到完整卦象，再切到结果 */
   useEffect(() => {
     if (prevThrowCount.current === 5 && session.throws.length === 6) {
-      setOverlayState("result");
+      const timer = setTimeout(() => setOverlayState("result"), 1200);
+      return () => clearTimeout(timer);
     }
     prevThrowCount.current = session.throws.length;
   }, [session.throws.length]);
@@ -76,9 +77,11 @@ function LiuyaoTool() {
   }
 
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [pendingMode, setPendingMode] = useState<"manual" | "quick">("manual");
 
   function startToss() {
     if (!session.question.trim()) {
+      setPendingMode("manual");
       setShowConfirmModal(true);
       return;
     }
@@ -87,116 +90,125 @@ function LiuyaoTool() {
     setShowToss(true);
   }
 
+  function startQuickToss() {
+    if (!session.question.trim()) {
+      setPendingMode("quick");
+      setShowConfirmModal(true);
+      return;
+    }
+    session.quickToss();
+    setOverlayState("result");
+    setShowToss(true);
+  }
+
   /* ───── 历史记录 ───── */
   const [recentHistory, setRecentHistory] = useState<HistoryRecord[]>([]);
   useEffect(() => {
-    const all = loadHistory();
-    setRecentHistory(all.filter((r) => r.toolId === "liuyao").slice(0, 30));
+    loadDivinations("liuyao", 30).then(setRecentHistory);
   }, [session.current]);
 
   return (
-    <div className="liuyao-minimal-page">
+    <div className="liuyao-page">
       <Link href="/" className="minimal-back">← 返回首页</Link>
 
-      <div className="liuyao-tool-layout">
-      {/* ───── 起卦 ───── */}
-      <section className="liuyao-start-panel">
-        <div className="step-badge">起卦</div>
+      {/* ───── 起卦区 ───── */}
+      <section className="liuyao-hero">
         <p className="minimal-kicker">六爻占问</p>
         <h1>心有所问，一事一卦。</h1>
-        <p>六爻适合问具体事情。问题越具体，AI 解读越能围绕现实处境展开。</p>
+        <p className="liuyao-subtitle">六爻适合问具体事情。问题越具体，AI 解读越能围绕现实处境展开。</p>
 
-        <textarea
-          value={session.question}
-          onChange={(event) => session.setQuestion(event.target.value)}
-          placeholder="例如：我接下来三个月适合换工作吗？（可选，也可默念跳过）"
-          className="minimal-question-input"
-        />
+        <div className="liuyao-input-area">
+          <div className="liuyao-examples-marquee">
+            <div className="liuyao-examples-track">
+              {[..."我该不该换工作？,TA 现在怎么看我？,这个项目还能继续吗？,最近财务压力怎么破？,这段关系还有机会吗？,我该选择 A 还是 B？,接下来三个月要注意什么？,这次合作是否值得投入？,现在适合创业吗？,这份感情该继续吗？".split(","), ..."我该不该换工作？,TA 现在怎么看我？,这个项目还能继续吗？,最近财务压力怎么破？,这段关系还有机会吗？,我该选择 A 还是 B？,接下来三个月要注意什么？,这次合作是否值得投入？,现在适合创业吗？,这份感情该继续吗？".split(",")].map((q, i) => (
+                <button key={`${q}-${i}`} className="liuyao-example-tag" onClick={() => session.setQuestion(q)}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        <div className="category-pills">
-          {categories.map(([value, label, icon]) => (
-            <button
-              key={value}
-              className={session.category === value ? "active" : ""}
-              onClick={() => session.setCategory(value)}
-            >
-              <span className="cat-icon">{icon}</span>{label}
-            </button>
-          ))}
-        </div>
-
-        {session.category === "other" ? (
-          <input
-            type="text"
-            value={session.customCategory}
-            onChange={(e) => session.setCustomCategory(e.target.value)}
-            placeholder="如：健康、学业、出行..."
-            className="custom-category-input"
+          <textarea
+            value={session.question}
+            onChange={(event) => session.setQuestion(event.target.value)}
+            placeholder="例如：我接下来三个月适合换工作吗？（可选，也可默念跳过）"
+            className="liuyao-question-input"
+            rows={3}
           />
-        ) : null}
 
-        <button onClick={startToss} className="main-cta" style={{ marginTop: 28 }}>
-          开始摇卦
-        </button>
-      </section>
-
-      <aside className="liuyao-side-panel">
-        <section className="coin-ambient">
-          <div className="coin-ambient-inner">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="coin-float" style={{ animationDelay: `${i * 0.6}s` }}>
-                <Image
-                  src={i === 1 ? "/coins/coin-reverse.png" : "/coins/coin-obverse.png"}
-                  alt=""
-                  width={918}
-                  height={918}
-                />
-              </div>
+          <div className="liuyao-category-row">
+            {categories.map(([value, label, icon]) => (
+              <button
+                key={value}
+                className={`liuyao-cat-pill ${session.category === value ? "active" : ""}`}
+                onClick={() => session.setCategory(value)}
+              >
+                <span>{icon}</span>{label}
+              </button>
             ))}
           </div>
-          <p>诚心默念，摇钱起卦</p>
-        </section>
+
+          {session.category === "other" ? (
+            <input
+              type="text"
+              value={session.customCategory}
+              onChange={(e) => session.setCustomCategory(e.target.value)}
+              placeholder="如：健康、学业、出行..."
+              className="liuyao-custom-input"
+            />
+          ) : null}
+        </div>
+
+        <div className="liuyao-coin-deco" aria-hidden="true">
+          <Image className="liuyao-coin liuyao-coin-1" src="/coins/coin-obverse.png" alt="" width={918} height={918} />
+          <Image className="liuyao-coin liuyao-coin-2" src="/coins/coin-reverse.png" alt="" width={918} height={918} />
+          <Image className="liuyao-coin liuyao-coin-3" src="/coins/coin-obverse.png" alt="" width={918} height={918} />
+        </div>
+
+        <div className="liuyao-cta-group">
+          <button onClick={startToss} className="liuyao-btn-primary">
+            摇卦起卦
+          </button>
+          <button onClick={startQuickToss} className="liuyao-btn-quick">
+            一键起卦
+          </button>
+        </div>
+
+        <p className="liuyao-hint">摇卦需要逐次投掷铜钱 · 一键起卦直接生成结果</p>
+      </section>
 
       {/* ───── 最近历史 ───── */}
-      {recentHistory.length > 0 ? (
-        <section className="liuyao-history-section">
-          <div className="step-badge">历史占问</div>
-          <div className="liuyao-history-list">
-            {recentHistory.map((record) => (
+      <section className="liuyao-history">
+        <h2>历史占问</h2>
+        {recentHistory.length > 0 ? (
+          <div className="liuyao-history-grid">
+            {recentHistory.slice(0, 6).map((record) => (
               <Link
                 key={record.id}
                 href={`/tools/liuyao/report/${record.id}`}
-                className="liuyao-history-item"
+                className="liuyao-history-card"
               >
-                <span className="liuyao-history-title">
-                  {record.title || "心中默念"}
-                </span>
-                <span className="liuyao-history-summary">{record.summary}</span>
-                <span className="liuyao-history-time">
-                  {new Date(record.createdAt).toLocaleDateString("zh-CN")}
-                </span>
+                <strong>{record.title || "心中默念"}</strong>
+                <span>{record.summary}</span>
+                <time>{new Date(record.createdAt).toLocaleDateString("zh-CN")}</time>
               </Link>
             ))}
           </div>
-        </section>
-      ) : (
-        <section className="liuyao-history-section empty">
-          <div className="step-badge">历史占问</div>
-          <div className="empty-history-card">
-            <div className="empty-history-seal">卦</div>
-            <strong>等待第一卦</strong>
+        ) : (
+          <div className="liuyao-history-empty">
             <p>完成一次起卦后，报告会自动保存到这里。</p>
           </div>
-        </section>
-      )}
-      </aside>
-      </div>
+        )}
+      </section>
 
       {/* ───── 摇卦全屏浮层 ───── */}
-      {showToss ? <TossOverlay session={session} justRevealed={justRevealed} overlayState={overlayState} onClose={() => setShowToss(false)} onStartInterpreting={startInterpreting} /> : null}
+      {showToss ? createPortal(
+        <TossOverlay session={session} justRevealed={justRevealed} overlayState={overlayState} onClose={() => setShowToss(false)} onStartInterpreting={startInterpreting} />,
+        document.body,
+      ) : null}
 
       {/* ───── 未填写问题确认弹窗 ───── */}
-      {showConfirmModal ? (
+      {showConfirmModal ? createPortal(
         <div className="simple-modal-backdrop" onClick={() => setShowConfirmModal(false)}>
           <div className="confirm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="confirm-modal-icon">?</div>
@@ -204,10 +216,11 @@ function LiuyaoTool() {
             <p>古人常心中默念而摇卦，卦象自有回应。但写下问题能让 AI 解读更有针对性，你可以选择填写后继续，也可以直接摇卦。</p>
             <div className="confirm-modal-actions">
               <button className="btn btn-ghost" onClick={() => setShowConfirmModal(false)}>回去填写</button>
-              <button className="btn btn-secondary" onClick={() => { setShowConfirmModal(false); session.restartToss(); setShowToss(true); }}>心中默念，直接摇卦</button>
+              <button className="btn btn-secondary" onClick={() => { setShowConfirmModal(false); if (pendingMode === "quick") { session.quickToss(); setOverlayState("result"); } else { session.restartToss(); setOverlayState("tossing"); } setShowToss(true); }}>心中默念，直接起卦</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );
@@ -317,7 +330,7 @@ function TossOverlay({
                 <>　→　变卦 <strong>{div.changedHexagram.name}</strong></>
               ) : null}
             </p>
-            <div className="minimal-progress" style={{ marginTop: 28 }}>
+            <div className="minimal-progress" style={{ marginTop: 16 }}>
               {Array.from({ length: 6 }).map((_, i) => (
                 <span key={i} className="done" />
               ))}
@@ -356,11 +369,27 @@ function TossOverlay({
               })}
             </div>
 
-            <div className="minimal-progress" style={{ marginTop: 28 }}>
+            <div className="minimal-progress" style={{ marginTop: 16 }}>
               {Array.from({ length: 6 }).map((_, index) => (
                 <span key={index} className={index < session.throws.length ? "done" : ""} />
               ))}
             </div>
+
+            {/* 卦象逐步生长 */}
+            {session.lines.length > 0 && (
+              <div className="toss-growing-hexagram">
+                {session.lines.map((line, i) => (
+                  <div key={i} className={`toss-yao-line ${line.moving ? "moving" : ""} appear`} style={{ animationDelay: `${i * 0.08}s` }}>
+                    {line.value === "yang" ? (
+                      <div className="yao-solid" />
+                    ) : (
+                      <div className="yao-broken"><span /><span /></div>
+                    )}
+                    <span className="yao-label">{lineNames[i]}</span>
+                  </div>
+                )).reverse()}
+              </div>
+            )}
 
             <button
               onClick={session.toss}

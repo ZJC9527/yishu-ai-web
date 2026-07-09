@@ -178,12 +178,26 @@ export default function LiuyaoReportPage() {
         <div className="hex-overview-cards">
           <div className="hex-overview-card">
             <span>本卦</span>
+            <div className="hex-glyph">
+              {[...div.lines].reverse().map((line, i) => (
+                <div key={i} className={`hex-glyph-yao ${line.moving ? "moving" : ""}`}>
+                  {line.value === "yang" ? <div className="yao-solid" /> : <div className="yao-broken"><span /><span /></div>}
+                </div>
+              ))}
+            </div>
             <strong>{div.originalHexagram.name}</strong>
             <p>{div.originalHexagram.meaning}</p>
           </div>
           {hasChange ? (
             <div className="hex-overview-card">
               <span>变卦</span>
+              <div className="hex-glyph">
+                {[...div.changedLines].reverse().map((line, i) => (
+                  <div key={i} className="hex-glyph-yao">
+                    {line.value === "yang" ? <div className="yao-solid" /> : <div className="yao-broken"><span /><span /></div>}
+                  </div>
+                ))}
+              </div>
               <strong>{div.changedHexagram.name}</strong>
               <p>{div.changedHexagram.meaning}</p>
             </div>

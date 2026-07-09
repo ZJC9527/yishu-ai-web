@@ -66,7 +66,8 @@ export function useLiuyaoSession(initialQuestion = "") {
 
     setNotice("铜钱正在落定...");
     setIsShaking(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 720));
+    const delay = 600 + Math.random() * 300;
+    await new Promise((resolve) => window.setTimeout(resolve, delay));
 
     const nextThrows = [...throws, tossCoins()];
     setThrows(nextThrows);
@@ -132,6 +133,37 @@ export function useLiuyaoSession(initialQuestion = "") {
     setNotice("已恢复本地历史记录。");
   }
 
+  /** 一键快速起卦：一次性生成全部 6 爻 */
+  function quickToss() {
+    setSessionQuestion(question.trim());
+    setIsShaking(false);
+    setNotice("");
+    setReading("");
+
+    const allThrows: CoinThrow[] = [];
+    for (let i = 0; i < 6; i++) {
+      allThrows.push(tossCoins());
+    }
+    setThrows(allThrows);
+
+    const allLines = allThrows.map((item, index) => throwToLine(item, index + 1));
+    const changedLines = getChangedLines(allLines);
+    const divination: Divination = {
+      id: generateUUID(),
+      question: question.trim(),
+      category,
+      customCategory: category === "other" ? customCategory.trim() : undefined,
+      throws: allThrows,
+      lines: allLines,
+      changedLines,
+      originalHexagram: resolveHexagram(allLines),
+      changedHexagram: resolveHexagram(changedLines),
+      movingLines: getMovingLines(allLines),
+      createdAt: new Date().toISOString(),
+    };
+    setCurrent(divination);
+  }
+
   return {
     question,
     setQuestion,
@@ -154,6 +186,7 @@ export function useLiuyaoSession(initialQuestion = "") {
     restartToss,
     lockSessionQuestion() { if (throws.length === 0) setSessionQuestion(question.trim()); },
     toss,
+    quickToss,
     interpretCurrent,
     restore,
   };
