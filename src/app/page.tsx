@@ -1,102 +1,80 @@
 import Image from "next/image";
+import Link from "next/link";
+import { RecentHistory } from "@/components/home/RecentHistory";
+import { tools } from "@/features/tools/toolCatalog";
+
+const questions = [
+  "我该不该换工作？",
+  "TA 现在怎么看我？",
+  "这个项目还能继续吗？",
+  "最近财务压力怎么破？",
+  "这段关系还有机会吗？",
+  "我该选择 A 还是 B？",
+  "接下来三个月要注意什么？",
+  "这次合作是否值得投入？",
+];
 
 export default function Home() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="landing-page">
+      <section className="minimal-hero">
+        <p className="minimal-kicker">AI 易学工具矩阵</p>
+        <h1>问有所指，卦有所应。</h1>
+        <p className="minimal-subtitle">
+          当你心里有事、难以决断时，用一卦帮你把问题摊开，把处境看清，把下一步想明白。
+        </p>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+        <div className="coin-visual" aria-hidden="true">
+          <div className="coin-aura" />
+          <Image className="real-coin coin-left" src="/coins/coin-obverse.png" alt="" width={918} height={918} priority />
+          <Image className="real-coin coin-center" src="/coins/coin-obverse.png" alt="" width={918} height={918} priority />
+          <Image className="real-coin coin-right" src="/coins/coin-obverse.png" alt="" width={918} height={918} priority />
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+
+        <p className="ritual-line">一念既起，卦象自明。</p>
+
+        <div className="question-marquee" aria-label="问题示例">
+          <div className="question-track">
+            {[...questions, ...questions].map((question, index) => (
+              <Link key={`${question}-${index}`} href={`/tools/liuyao?q=${encodeURIComponent(question)}`}>{question}</Link>
+            ))}
+          </div>
+        </div>
+
+        <Link href="/tools/liuyao" className="main-cta">开始一次占问</Link>
+      </section>
+
+      <section className="lite-tools" id="tools">
+        <p className="minimal-kicker">TOOLS</p>
+        <h2>择一工具，问你所惑</h2>
+        <div className="lite-tool-row">
+          {tools.map((tool) => (
+            <Link key={tool.id} href={tool.href} className={tool.id === "liuyao" ? "lite-tool active" : "lite-tool"}>
+              <span>{tool.accent}</span>
+              <strong>{tool.shortName}</strong>
+              <small>{tool.bestFor}</small>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="report-sample-minimal" id="reports">
+        <div>
+          <p className="minimal-kicker">REPORT</p>
+          <h2>不是替你决定，而是帮你看清问题。</h2>
+        </div>
+        <div className="sample-report-paper">
+          <span>核心结论</span>
+          <strong>可以推进，但适合先做小范围验证。</strong>
+          <p>报告会把卦象拆成当前处境、变化趋势、建议行动和风险提醒，让你获得一个新的观察角度。</p>
+        </div>
+      </section>
+
+      <RecentHistory />
+
+      <footer className="link-matrix">
+        <p>卦象仅作参考，AI 不替你决定，行动才是答案。</p>
+        <span>易数解惑 V1 内测版</span>
       </footer>
     </div>
   );

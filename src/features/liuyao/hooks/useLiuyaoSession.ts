@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  getChangedLines,
+  getMovingLines,
+  resolveHexagram,
+  throwToLine,
+  tossCoins,
+} from "@/domain/liuyao/hexagram";
+import type { CoinThrow, Divination, Line, QuestionCategory } from "@/domain/liuyao/types";
+
+export function useLiuyaoSession(initialQuestion = "") {
+  const [question, setQuestion] = useState("");
+  const [category, setCategory] = useState<QuestionCategory>("career");
+  const [customCategory, setCustomCategory] = useState("");
+  const [sessionQuestion, setSessionQuestion] = useState("");
+  const [throws, setThrows] = useState<CoinThrow[]>([]);
+  const [current, setCurrent] = useState<Divination | null>(null);
+  const [reading, setReading] = useState("");
+  const [isInterpreting, setIsInterpreting] = useState(false);
+  const [isShaking, setIsShaking] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  const lines = useMemo<Line[]>(() => throws.map((item, index) => throwToLine(item, index + 1)), [throws]);
+  const latestThrow = throws.at(-1);
+
+  useEffect(() => {
+    if (initialQuestion.trim()) {
+      setQuestion(initialQuestion.trim());
+    }
+  }, [initialQuestion]);
+
+  function reset() {
+    setQuestion("");
+    setCategory("career");
+    setCustomCategory("");
+    setThrows([]);
+    setCurrent(null);
+    setReading("");
+    setIsShaking(false);
+    setNotice("");
+  }
+
+  function restartToss() {
+    setSessionQuestion(question.trim());
+    setThrows([]);
+    setCurrent(null);
+    setReading("");
+    setIsShaking(false);
+    setNotice("");
+  }
+
+  async function toss() {
+    if (throws.length >= 6 || isShaking) return;
+
+    setNotice("铜钱正在落定...");
+    setIsShaking(true);
+    await new Promise((resolve) => window.setTimeout(resolve, 720));
+
+    const nextThrows = [...throws, tossCoins()];
+    setThrows(nextThrows);
+    setIsShaking(false);
+    setNotice("");
+
+    if (nextThrows.length === 6) {
+      const nextLines = nextThrows.map((item, index) => throwToLine(item, index + 1));
+      const changedLines = getChangedLines(nextLines);
+      const divination: Divination = {
+        id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
+        question: sessionQuestion,
+        category,
+        customCategory: category === "other" ? customCategory.trim() : undefined,
+        throws: nextThrows,
+        lines: nextLines,
+        changedLines,
+        originalHexagram: resolveHexagram(nextLines),
+        changedHexagram: resolveHexagram(changedLines),
+        movingLines: getMovingLines(nextLines),
+        createdAt: new Date().toISOString(),
+      };
+      setCurrent(divination);
+    }
+  }
+
+  async function interpretCurrent(): Promise<Divination | null> {
+    const divination = current;
+    if (!divination) return null;
+
+    setIsInterpreting(true);
+    setReading("");
+    try {
+      const response = await fetch("/api/interpret", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(divination),
+      });
+      const data = (await response.json()) as { reading?: string; mocked?: boolean; error?: string };
+      const nextReading = data.reading ?? data.error ?? "暂时无法生成解读。";
+      setReading(nextReading);
+      const updated = { ...divination, aiReading: nextReading };
+      setCurrent(updated);
+      setNotice(data.mocked ? "当前未配置 AI Key，已展示本地模拟解读。" : "AI 解读已生成。");
+      return updated;
+    } catch {
+      setReading("暂时无法连接解读服务，请稍后重试。");
+      setNotice("解读服务请求失败。");
+      const updated = { ...divination, aiReading: "暂时无法连接解读服务，请稍后重试。" };
+      setCurrent(updated);
+      return updated;
+    } finally {
+      setIsInterpreting(false);
+    }
+  }
+
+  function restore(divination: Divination) {
+    setQuestion(divination.question);
+    setCategory(divination.category);
+    setThrows(divination.throws);
+    setCurrent(divination);
+    setReading(divination.aiReading ?? "");
+    setNotice("已恢复本地历史记录。");
+  }
+
+  return {
+    question,
+    setQuestion,
+    sessionQuestion,
+    category,
+    setCategory,
+    customCategory,
+    setCustomCategory,
+    throws,
+    lines,
+    latestThrow,
+    current,
+    reading,
+    setReading,
+    isInterpreting,
+    isShaking,
+    notice,
+    setNotice,
+    reset,
+    restartToss,
+    lockSessionQuestion() { if (throws.length === 0) setSessionQuestion(question.trim()); },
+    toss,
+    interpretCurrent,
+    restore,
+  };
+}
