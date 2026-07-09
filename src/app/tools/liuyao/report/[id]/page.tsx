@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { lineKindLabel, lineText } from "@/domain/liuyao/hexagram";
 import type { CoinSide } from "@/domain/liuyao/types";
 import type { HistoryRecord } from "@/domain/report/types";
-import { loadHistory } from "@/services/storage/history";
+import { loadOneDivination } from "@/services/storage/unified";
 
 const lineNames = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
 
@@ -87,8 +87,9 @@ export default function LiuyaoReportPage() {
 
   useEffect(() => {
     if (!id) { setRecord(null); return; }
-    const all = loadHistory();
-    setRecord(all.find((r) => r.id === id && r.toolId === "liuyao") ?? null);
+    loadOneDivination(id).then((found) => {
+      setRecord(found ?? null);
+    });
   }, [id]);
 
   async function copyReport() {

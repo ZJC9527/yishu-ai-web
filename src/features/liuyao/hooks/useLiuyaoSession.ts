@@ -10,6 +10,16 @@ import {
 } from "@/domain/liuyao/hexagram";
 import type { CoinThrow, Divination, Line, QuestionCategory } from "@/domain/liuyao/types";
 
+function generateUUID(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  // HTTP 环境下的 fallback
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+    (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16),
+  );
+}
+
 export function useLiuyaoSession(initialQuestion = "") {
   const [question, setQuestion] = useState("");
   const [category, setCategory] = useState<QuestionCategory>("career");
@@ -67,7 +77,7 @@ export function useLiuyaoSession(initialQuestion = "") {
       const nextLines = nextThrows.map((item, index) => throwToLine(item, index + 1));
       const changedLines = getChangedLines(nextLines);
       const divination: Divination = {
-        id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
+        id: generateUUID(),
         question: sessionQuestion,
         category,
         customCategory: category === "other" ? customCategory.trim() : undefined,

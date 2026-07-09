@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useAuth } from "@/features/auth";
+import { MigrationPrompt } from "@/components/shared/MigrationPrompt";
 
 const groups = [
   {
@@ -28,35 +32,59 @@ const groups = [
 ];
 
 export function AppHeader() {
+  const { user, loading } = useAuth();
+
   return (
-    <aside className="app-sidebar">
-      <Link href="/" className="sidebar-brand">
-        <span className="brand-seal">易</span>
-        <span>
-          <strong>易数解惑</strong>
-          <small>AI Metaphysics Studio</small>
-        </span>
-      </Link>
+    <>
+      <aside className="app-sidebar">
+        <Link href="/" className="sidebar-brand">
+          <span className="brand-seal">易</span>
+          <span>
+            <strong>易数解惑</strong>
+            <small>AI Metaphysics Studio</small>
+          </span>
+        </Link>
 
-      <nav className="sidebar-nav">
-        <Link href="/" className="sidebar-home">首页</Link>
-        {groups.map((group) => (
-          <div className="sidebar-group" key={group.title}>
-            <p>{group.title}</p>
-            {group.items.map(([label, href, tag]) => (
-              <Link href={href} key={href} className="sidebar-link">
-                <span>{label}</span>
-                {tag ? <em>{tag}</em> : null}
-              </Link>
-            ))}
-          </div>
-        ))}
-      </nav>
+        <nav className="sidebar-nav">
+          <Link href="/" className="sidebar-home">首页</Link>
+          {groups.map((group) => (
+            <div className="sidebar-group" key={group.title}>
+              <p>{group.title}</p>
+              {group.items.map(([label, href, tag]) => (
+                <Link href={href} key={href} className="sidebar-link">
+                  <span>{label}</span>
+                  {tag ? <em>{tag}</em> : null}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </nav>
 
-      <div className="sidebar-note">
-        <strong>V1 内测版</strong>
-        <p>先跑通 Web 平台体验，再迁移微信小程序。</p>
-      </div>
-    </aside>
+        {/* 用户状态区 */}
+        <div className="sidebar-user">
+          {loading ? (
+            <span className="sidebar-user-loading">...</span>
+          ) : user ? (
+            <Link href="/user" className="sidebar-user-card">
+              <span className="sidebar-user-avatar">
+                {(user.user_metadata?.nickname || user.email || "U").charAt(0).toUpperCase()}
+              </span>
+              <span className="sidebar-user-info">
+                <strong>{user.user_metadata?.nickname || "用户"}</strong>
+                <small>{user.email}</small>
+              </span>
+            </Link>
+          ) : (
+            <div className="sidebar-user-guest">
+              <Link href="/auth" className="sidebar-login-btn">登录 / 注册</Link>
+              <small>登录后数据云端同步</small>
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* 数据迁移提示 */}
+      <MigrationPrompt />
+    </>
   );
 }

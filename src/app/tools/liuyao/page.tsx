@@ -5,7 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiuyaoSession } from "@/features/liuyao/hooks/useLiuyaoSession";
-import { loadHistory, saveLiuyaoHistory } from "@/services/storage/history";
+import { loadHistory } from "@/services/storage/history";
+import { saveDivination } from "@/services/storage/unified";
 import { lineKindLabel, lineText } from "@/domain/liuyao/hexagram";
 import type { CoinSide } from "@/domain/liuyao/types";
 import type { HistoryRecord } from "@/domain/report/types";
@@ -67,7 +68,7 @@ function LiuyaoTool() {
     setOverlayState("interpreting");
     const result = await session.interpretCurrent();
     if (result) {
-      saveLiuyaoHistory(result);
+      await saveDivination(result);
       setTimeout(() => {
         router.push(`/tools/liuyao/report/${result.id}`);
       }, 600);
