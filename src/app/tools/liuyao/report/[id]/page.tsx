@@ -129,14 +129,14 @@ export default function LiuyaoReportPage() {
 
   if (!record || !record.divination) {
     return (
-      <div className="liuyao-minimal-page liuyao-report-page">
+      <div className="report-page">
         <Link href="/tools/liuyao" className="minimal-back">← 返回六爻</Link>
         <section style={{ textAlign: "center", padding: "80px 24px" }}>
           <h2>未找到这次占问记录</h2>
           <p style={{ color: "var(--muted)", marginBottom: 24 }}>
             记录可能已被清除或链接无效。
           </p>
-          <Link href="/tools/liuyao" className="main-cta">重新起卦</Link>
+          <Link href="/tools/liuyao" className="home-cta">重新起卦</Link>
         </section>
       </div>
     );
@@ -146,37 +146,30 @@ export default function LiuyaoReportPage() {
   const hasChange = div.originalHexagram.key !== div.changedHexagram.key;
 
   return (
-    <div className="liuyao-minimal-page liuyao-report-page">
+    <div className="report-page">
       <Link href="/tools/liuyao" className="minimal-back">← 返回六爻</Link>
 
       {/* ── 报告头部 ── */}
-      <section className="report-hero">
-        <h2 className="report-hero-heading">
-          <span className="report-hero-seal">解</span>
-          占问解读
-        </h2>
-
-        <div className="report-question-card">
-          <span>你的问题</span>
-          <strong>{div.question || "心中默念"}</strong>
-          <p>
-            {div.customCategory || categoryLabel[div.category] || div.category}
-            {" · "}
-            {new Date(div.createdAt).toLocaleDateString("zh-CN", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </p>
-        </div>
+      <section className="report-header">
+        <p className="home-kicker">占问报告</p>
+        <h1>{div.question || "心中默念"}</h1>
+        <p className="report-meta">
+          {div.customCategory || categoryLabel[div.category] || div.category}
+          {" · "}
+          {new Date(div.createdAt).toLocaleDateString("zh-CN", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+        </p>
       </section>
 
       {/* ── 卦象总览 ── */}
-      <section className="report-hex-overview">
-        <div className="hex-overview-cards">
-          <div className="hex-overview-card">
+      <section className="report-hex-section">
+        <div className="report-hex-cards">
+          <div className="report-hex-card">
             <span>本卦</span>
             <div className="hex-glyph">
               {[...div.lines].reverse().map((line, i) => (
@@ -189,7 +182,7 @@ export default function LiuyaoReportPage() {
             <p>{div.originalHexagram.meaning}</p>
           </div>
           {hasChange ? (
-            <div className="hex-overview-card">
+            <div className="report-hex-card">
               <span>变卦</span>
               <div className="hex-glyph">
                 {[...div.changedLines].reverse().map((line, i) => (
@@ -202,9 +195,9 @@ export default function LiuyaoReportPage() {
               <p>{div.changedHexagram.meaning}</p>
             </div>
           ) : null}
-          <div className="hex-overview-card">
+          <div className="report-hex-card">
             <span>动爻</span>
-            <strong>{div.movingLines.join("、") || "无"}</strong>
+            <strong className="report-moving-num">{div.movingLines.join("、") || "无"}</strong>
             <p>
               {div.movingLines.length
                 ? `${div.movingLines.length} 爻动`
@@ -215,27 +208,27 @@ export default function LiuyaoReportPage() {
       </section>
 
       {/* ── 六爻详情 ── */}
-      <section className="report-lines">
-        <h2><span className="section-icon">☰</span> 六爻记录</h2>
-        <div className="report-lines-grid">
+      <section className="report-detail">
+        <h2>六爻记录</h2>
+        <div className="report-detail-list">
           {[...div.lines].reverse().map((line, i) => {
             const index = 5 - i;
             const item = div.throws[index];
             return (
-              <div key={index} className={`report-line-item ${line.moving ? "moving" : ""}`}>
-                <span className="report-line-name">{lineNames[index]}</span>
-                <span className="report-line-yao">
+              <div key={index} className={`report-detail-row ${line.moving ? "moving" : ""}`}>
+                <span className="report-detail-name">{lineNames[index]}</span>
+                <span className="report-detail-yao">
                   {lineText(line)}
                   {line.moving ? " ○" : ""}
                 </span>
-                <span className="report-line-coins">
+                <span className="report-detail-coins">
                   {item.coins.map((side, j) => (
-                    <span key={j} className={`report-coin-label ${side}`}>
+                    <span key={j} className={`report-coin ${side}`}>
                       {coinLabel(side)}
                     </span>
                   ))}
                 </span>
-                <span className="report-line-info">
+                <span className="report-detail-info">
                   {lineKindLabel(item.kind)} · {item.total}
                 </span>
               </div>
@@ -245,20 +238,24 @@ export default function LiuyaoReportPage() {
       </section>
 
       {/* ── AI 解读正文 ── */}
-      <section className="report-reading">
+      <section className="report-reading-section">
+        <h2>AI 解读</h2>
         <div
-          className="reading-paper"
+          className="report-reading-content"
           dangerouslySetInnerHTML={{ __html: renderMarkdown(div.aiReading || "") }}
         />
       </section>
 
       {/* ── 操作 ── */}
-      <div className="report-actions-bar">
-        <button onClick={copyReport} className="main-cta">
-          {copied ? "已复制" : "复制报告"}
+      <div className="report-actions">
+        <button onClick={copyReport} className="report-btn-primary">
+          {copied ? "✓ 已复制" : "复制报告"}
         </button>
-        <Link href="/tools/liuyao" className="btn btn-ghost">重新起卦</Link>
+        <Link href="/tools/liuyao" className="report-btn-secondary">重新起卦</Link>
       </div>
+
+      {/* ── 免责 ── */}
+      <p className="report-disclaimer">卦象仅作参考，AI 不替你决定，行动才是答案。</p>
     </div>
   );
 }

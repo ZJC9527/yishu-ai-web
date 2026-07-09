@@ -24,7 +24,7 @@ export const tools: ToolConfig[] = [
     example: "我接下来三个月适合换工作吗？",
     status: "available",
     href: "/tools/liuyao",
-    accent: "乾",
+    accent: "☰",
   },
   {
     id: "meihua",
@@ -35,7 +35,7 @@ export const tools: ToolConfig[] = [
     example: "今天这个合作要不要继续聊？",
     status: "mock",
     href: "/tools/meihua",
-    accent: "梅",
+    accent: "❋",
   },
   {
     id: "bazi",
@@ -46,7 +46,7 @@ export const tools: ToolConfig[] = [
     example: "我更适合稳定工作还是自由职业？",
     status: "mock",
     href: "/tools/bazi",
-    accent: "命",
+    accent: "◒",
   },
   {
     id: "ziwei",
@@ -57,7 +57,7 @@ export const tools: ToolConfig[] = [
     example: "我今年事业重心应该放在哪里？",
     status: "mock",
     href: "/tools/ziwei",
-    accent: "紫",
+    accent: "✧",
   },
   {
     id: "qimen",
@@ -68,7 +68,7 @@ export const tools: ToolConfig[] = [
     example: "这个项目下周推进是否合适？",
     status: "mock",
     href: "/tools/qimen",
-    accent: "局",
+    accent: "⬡",
   },
   {
     id: "tarot",
@@ -79,7 +79,7 @@ export const tools: ToolConfig[] = [
     example: "我和 TA 现在的关系状态是什么？",
     status: "mock",
     href: "/tools/tarot",
-    accent: "牌",
+    accent: "◇",
   },
 ];
 

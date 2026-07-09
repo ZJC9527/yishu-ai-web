@@ -1,80 +1,111 @@
 import Image from "next/image";
 import Link from "next/link";
-import { RecentHistory } from "@/components/home/RecentHistory";
 import { tools } from "@/features/tools/toolCatalog";
-
-const questions = [
-  "我该不该换工作？",
-  "TA 现在怎么看我？",
-  "这个项目还能继续吗？",
-  "最近财务压力怎么破？",
-  "这段关系还有机会吗？",
-  "我该选择 A 还是 B？",
-  "接下来三个月要注意什么？",
-  "这次合作是否值得投入？",
-];
 
 export default function Home() {
   return (
-    <div className="landing-page">
-      <section className="minimal-hero">
-        <p className="minimal-kicker">AI 易学工具矩阵</p>
-        <h1>问有所指，卦有所应。</h1>
-        <p className="minimal-subtitle">
-          当你心里有事、难以决断时，用一卦帮你把问题摊开，把处境看清，把下一步想明白。
-        </p>
+    <div className="home-page">
+      {/* ── Hero ── */}
+      <section className="home-hero">
+        <p className="home-kicker">AI 易学工具平台</p>
 
         <div className="coin-visual" aria-hidden="true">
           <div className="coin-aura" />
           <Image className="real-coin coin-left" src="/coins/coin-obverse.png" alt="" width={918} height={918} priority />
           <Image className="real-coin coin-center" src="/coins/coin-obverse.png" alt="" width={918} height={918} priority />
-          <Image className="real-coin coin-right" src="/coins/coin-obverse.png" alt="" width={918} height={918} priority />
+          <Image className="real-coin coin-right" src="/coins/coin-reverse.png" alt="" width={918} height={918} priority />
         </div>
 
-        <p className="ritual-line">一念既起，卦象自明。</p>
+        <h1 className="home-title">问有所指，卦有所应。</h1>
+        <p className="home-subtitle">
+          心里有事、难以决断时，用一卦帮你把问题摊开，把处境看清。
+        </p>
 
-        <div className="question-marquee" aria-label="问题示例">
-          <div className="question-track">
-            {[...questions, ...questions].map((question, index) => (
-              <Link key={`${question}-${index}`} href={`/tools/liuyao?q=${encodeURIComponent(question)}`}>{question}</Link>
+        <Link href="#tools" className="home-cta">选择工具开始</Link>
+      </section>
+
+      {/* ── Tools ── */}
+      <section className="home-tools" id="tools">
+        <p className="home-kicker">TOOLS</p>
+        <h2>择一工具，问你所惑</h2>
+
+        <div className="home-tool-group">
+          <p className="home-tool-group-title">占问工具</p>
+          <div className="home-tool-grid">
+            {tools.filter(t => ["liuyao", "meihua", "tarot"].includes(t.id)).map((tool) => (
+              <Link key={tool.id} href={tool.href} className={`home-tool-card ${tool.status === "available" ? "active" : ""}`}>
+                <div className="home-tool-title-row">
+                  <span className="home-tool-accent">{tool.accent}</span>
+                  <strong>{tool.name}</strong>
+                </div>
+                <small>{tool.description}</small>
+                {tool.status !== "available" && <em>即将上线</em>}
+              </Link>
             ))}
           </div>
         </div>
 
-        <Link href="/tools/liuyao" className="main-cta">开始一次占问</Link>
-      </section>
-
-      <section className="lite-tools" id="tools">
-        <p className="minimal-kicker">TOOLS</p>
-        <h2>择一工具，问你所惑</h2>
-        <div className="lite-tool-row">
-          {tools.map((tool) => (
-            <Link key={tool.id} href={tool.href} className={tool.id === "liuyao" ? "lite-tool active" : "lite-tool"}>
-              <span>{tool.accent}</span>
-              <strong>{tool.shortName}</strong>
-              <small>{tool.bestFor}</small>
-            </Link>
-          ))}
+        <div className="home-tool-group">
+          <p className="home-tool-group-title">命理工具</p>
+          <div className="home-tool-grid">
+            {tools.filter(t => ["bazi", "ziwei", "qimen"].includes(t.id)).map((tool) => (
+              <Link key={tool.id} href={tool.href} className={`home-tool-card ${tool.status === "available" ? "active" : ""}`}>
+                <div className="home-tool-title-row">
+                  <span className="home-tool-accent">{tool.accent}</span>
+                  <strong>{tool.name}</strong>
+                </div>
+                <small>{tool.description}</small>
+                {tool.status !== "available" && <em>即将上线</em>}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="report-sample-minimal" id="reports">
-        <div>
-          <p className="minimal-kicker">REPORT</p>
-          <h2>不是替你决定，而是帮你看清问题。</h2>
-        </div>
-        <div className="sample-report-paper">
-          <span>核心结论</span>
-          <strong>可以推进，但适合先做小范围验证。</strong>
-          <p>报告会把卦象拆成当前处境、变化趋势、建议行动和风险提醒，让你获得一个新的观察角度。</p>
+      {/* ── Why Us ── */}
+      <section className="home-features">
+        <p className="home-kicker">WHY</p>
+        <h2>不是算命，是决策辅助</h2>
+        <div className="home-feature-list">
+          <div className="home-feature-item">
+            <span>◎</span>
+            <div>
+              <strong>结合你的问题解读</strong>
+              <p>不是通用模板，AI 围绕你的具体处境展开分析</p>
+            </div>
+          </div>
+          <div className="home-feature-item">
+            <span>☽</span>
+            <div>
+              <strong>24 小时在线，不评判</strong>
+              <p>深夜纠结时打开就能用，没有社交压力</p>
+            </div>
+          </div>
+          <div className="home-feature-item">
+            <span>✦</span>
+            <div>
+              <strong>看清问题，不替你决定</strong>
+              <p>报告拆解处境、趋势、风险，最终行动由你掌握</p>
+            </div>
+          </div>
         </div>
       </section>
 
-      <RecentHistory />
+      {/* ── Report Preview ── */}
+      <section className="home-report" id="reports">
+        <p className="home-kicker">REPORT</p>
+        <h2>帮你把模糊的感觉变成清晰的思路</h2>
+        <div className="home-report-card">
+          <span>示例 · 核心结论</span>
+          <strong>方向没问题，但节奏需要调整——先小步验证，再全力投入。</strong>
+          <p>每份报告会拆解你的处境、指出变化趋势、给出行动建议和风险提醒。不是一句"大吉大利"，而是一个可以落地的思考框架。</p>
+        </div>
+      </section>
 
-      <footer className="link-matrix">
+      {/* ── Footer ── */}
+      <footer className="home-footer">
         <p>卦象仅作参考，AI 不替你决定，行动才是答案。</p>
-        <span>易数解惑 V1 内测版</span>
+        <span>易数解惑 · V1 内测版</span>
       </footer>
     </div>
   );

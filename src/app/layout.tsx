@@ -6,7 +6,7 @@ import "../styles/theme.css";
 
 export const metadata: Metadata = {
   title: "易数解惑 · AI 易学工具矩阵",
-  description: "类似 6yao.ai 的 AI 易学工具矩阵 Web 平台 V1",
+  description: "AI 易学工具平台 — 问有所指，卦有所应。",
 };
 
 export default function RootLayout({
@@ -17,11 +17,9 @@ export default function RootLayout({
   return (
     <html lang="zh-CN">
       <body>
-        <div className="site-shell">
-          <AppHeader />
-          <main className="site-main">{children}</main>
-          <AppFooter />
-        </div>
+        <AppHeader />
+        <main className="site-main-v2">{children}</main>
+        <AppFooter />
       </body>
     </html>
   );
